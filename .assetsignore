@@ -11,3 +11,4 @@ wrangler.jsonc
 node_modules
 .wrangler
 .playwright-mcp
+redirect
