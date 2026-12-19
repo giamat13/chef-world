@@ -1040,6 +1040,13 @@
   }
   let analytics = null;
   analyticsIsSupported().then(ok=>{ if(ok) analytics = getAnalytics(app); }).catch(()=>{});
+  // Every click on a button or link, so Analytics shows what people press (label = id or text, no user data).
+  document.addEventListener('click', e=>{
+    const el = e.target.closest && e.target.closest('button,a,[role=button],summary');
+    if(!analytics || !el) return;
+    const label = (el.id || el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g,' ').slice(0, 60);
+    try{ logEvent(analytics, 'ui_click', { label, tag: el.tagName.toLowerCase() }); }catch(_){}
+  }, true);
 
   // Trashed recipes are kept this long, then removed for good on the next snapshot.
   const TRASH_KEEP_MS = 30 * 24 * 60 * 60 * 1000;

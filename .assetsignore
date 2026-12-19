@@ -1,0 +1,13 @@
+connector
+firebase.json
+firestore.rules
+.firebaserc
+.git
+.github
+README.md
+LICENSE
+wrangler.jsonc
+.gitignore
+node_modules
+.wrangler
+.playwright-mcp

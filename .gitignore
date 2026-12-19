@@ -24,3 +24,6 @@ ui-debug.log
 node_modules/
 
 .playwright-mcp/
+
+# Cloudflare
+.wrangler/
