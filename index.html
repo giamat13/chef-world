@@ -990,6 +990,40 @@
     provider: new ReCaptchaEnterpriseProvider('6Ld8ubItAAAAAJwC9X737BOldxbch80xiqKrFWKa'),
     isTokenAutoRefreshEnabled: true
   });
+  // Moved from giamat13.github.io: the redirect page passes the login (guests too) and cw_ settings
+  // in #migrate=, so a guest keeps the same account and recipes on the new domain.
+  if(location.hash.startsWith('#migrate=')){
+    let data = null;
+    try{ data = JSON.parse(decodeURIComponent(location.hash.slice(9))); }catch(e){}
+    history.replaceState(null, '', location.pathname + location.search);
+    const fromOld = /^https:\/\/giamat13\.github\.io\//.test(document.referrer); // not from a crafted link
+    if(fromOld && data && typeof data === 'object'){
+      for(const [k, v] of Object.entries(data)){
+        if(typeof v === 'string' && k.startsWith('cw_') && localStorage.getItem(k) === null) localStorage.setItem(k, v);
+      }
+      const authKey = `firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`;
+      let user = null;
+      try{ user = JSON.parse(data.auth); }catch(e){}
+      if(user && typeof user.uid === 'string' && user.stsTokenManager){
+        // Keep a real account already signed in here; otherwise take over the old login.
+        const here = await new Promise(res=>{
+          const q = indexedDB.open('firebaseLocalStorageDb');
+          q.onerror = ()=>res(null);
+          q.onsuccess = ()=>{
+            const db = q.result;
+            if(!db.objectStoreNames.contains('firebaseLocalStorage')){ db.close(); return res(null); }
+            const g = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').get(authKey);
+            g.onsuccess = ()=>{ db.close(); res(g.result ? g.result.value : null); };
+            g.onerror = ()=>{ db.close(); res(null); };
+          };
+        });
+        if(!here || here.isAnonymous){
+          await new Promise(r=>{ const d = indexedDB.deleteDatabase('firebaseLocalStorageDb'); d.onsuccess = d.onerror = d.onblocked = r; });
+          localStorage.setItem(authKey, data.auth); // the SDK finds it here at start and moves it to IndexedDB
+        }
+      }
+    }
+  }
   const auth = getAuth(app);
   // Recipes stay readable without a connection (in the kitchen, in the store).
   let db;
